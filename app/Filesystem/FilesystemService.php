@@ -530,10 +530,29 @@ final class FilesystemService
             throw new \InvalidArgumentException('Parent directory does not exist; set recursive=true');
         }
         if (!@mkdir($target->absolute, 0755, $recursive)) {
-            throw new \RuntimeException('Could not create the directory (permissions?)');
+            if (!self::dirAppeared($target->absolute)) {
+                throw new \RuntimeException('Could not create the directory (permissions?)');
+            }
+            $this->recheck($root, $target);
+            return ['root' => $root['name'], 'path' => $target->display(), 'created' => false, 'message' => 'Directory already exists'];
         }
         $this->recheck($root, $target);
         return ['root' => $root['name'], 'path' => $target->display(), 'created' => true];
+    }
+
+    /**
+     * After a failed mkdir: true when the directory exists anyway (created by a concurrent request).
+     * A recursive mkdir can fail half-way when another process creates one of the parents, so retry once.
+     */
+    private static function dirAppeared(string $dir): bool
+    {
+        clearstatcache(true, $dir);
+        if (is_dir($dir)) {
+            return true;
+        }
+        @mkdir($dir, 0755, true);
+        clearstatcache(true, $dir);
+        return is_dir($dir);
     }
 
     // ------------------------------------------------------------------ search
@@ -732,7 +751,9 @@ final class FilesystemService
             if (!$create) {
                 throw new \InvalidArgumentException('Parent directory does not exist; set create_dirs=true');
             }
-            if (!@mkdir($parent, 0755, true)) {
+            // A concurrent request may create the same directories at the same moment: a failed
+            // recursive mkdir is only an error if the directory still does not exist (retry once).
+            if (!@mkdir($parent, 0755, true) && !self::dirAppeared($parent)) {
                 throw new \RuntimeException('Could not create parent directory');
             }
         }

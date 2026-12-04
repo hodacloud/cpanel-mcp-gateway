@@ -189,6 +189,8 @@ final class TokenManager
     {
         $out = [];
         foreach ($roots as $rootId => $perms) {
+            // PHP turns all-digit array keys (a hex id such as "48213907") into integers: accept them as strings.
+            $rootId = is_int($rootId) ? (string) $rootId : $rootId;
             if (!is_string($rootId) || !preg_match('/^[a-f0-9]{8,32}$/', $rootId)) {
                 continue;
             }

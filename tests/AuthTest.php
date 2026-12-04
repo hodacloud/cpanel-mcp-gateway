@@ -150,4 +150,11 @@ final class AuthTest extends TestCase
             'REDIRECT_HTTP_AUTHORIZATION' => 'Bearer ' . $token], '{"jsonrpc":"2.0","id":1,"method":"ping"}');
         $this->assertSame(200, (new \App\MCP\Server())->handle($req)->status);
     }
+
+    public function testAllDigitRootIdKeepsItsGrant(): void
+    {
+        // Root ids are random hex; about 2 % are all digits, which PHP turns into integer array keys.
+        $roots = json_decode('{"48213907":["read","write"],"0a1b2c3d":["read"]}', true);
+        $this->assertSame(['48213907' => ['read', 'write'], '0a1b2c3d' => ['read']], App::tokens()->normalizeRoots($roots));
+    }
 }
