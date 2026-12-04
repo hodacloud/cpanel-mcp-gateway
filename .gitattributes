@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.zip binary
+*.png binary
+*.ico binary
+
+# Not part of "git archive" exports
+/tests export-ignore
+/tools export-ignore
+/.github export-ignore

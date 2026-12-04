@@ -1,0 +1,40 @@
+# CPanel MCP Gateway - public directory rules (Apache 2.4 / LiteSpeed)
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Hand the Authorization header to PHP (Apache CGI/FastCGI and some LiteSpeed setups drop it).
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # MCP endpoint:  /mcp   and (optional, if enabled in the panel) /mcp/<token>
+    RewriteRule ^mcp/?$ mcp.php [L,QSA]
+    RewriteRule ^mcp/([A-Za-z0-9_-]{20,200})/?$ mcp.php?url_token=$1 [L]
+
+    # Friendly URLs
+    RewriteRule ^admin/?$ admin/index.php [L,QSA]
+    RewriteRule ^install/?$ installer/index.php [L,QSA]
+</IfModule>
+
+<IfModule mod_setenvif.c>
+    SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
+# Never serve dotfiles or backup/temporary files
+<FilesMatch "(^\.|\.(bak|old|orig|tmp|swp|log|sqlite|json|lock)$|~$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "no-referrer"
+    Header always set X-Frame-Options "DENY"
+</IfModule>

@@ -1,0 +1,30 @@
+# Build output
+/dist/
+
+# Written by the installer: application key, storage path, installed flag
+/config/local.php
+
+# Runtime data (keep the protective .htaccess / index.html / .gitkeep files)
+/storage/data/*
+/storage/logs/*
+/storage/cache/*
+/storage/sessions/*
+!/storage/*/.htaccess
+!/storage/*/index.html
+!/storage/*/.gitkeep
+
+# Composer (no runtime dependencies are needed)
+/vendor/*
+!/vendor/README.md
+!/vendor/.htaccess
+!/vendor/index.html
+composer.lock
+
+# Test and editor leftovers
+/tests/_tmp/
+*.tmp
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

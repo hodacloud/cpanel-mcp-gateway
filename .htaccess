@@ -1,0 +1,32 @@
+# CPanel MCP Gateway - used only when the whole package is extracted INSIDE a web root
+# (for example public_html/mcp-gateway/). The recommended setup points a (sub)domain's
+# document root at the "public" folder instead, so none of these files are reachable at all.
+Options -Indexes -MultiViews
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Block everything that is not the public folder
+    RewriteRule ^(app|config|storage|resources|tests|docs|vendor|tools|dist)(/|$) - [F,L]
+    RewriteRule ^(bootstrap\.php|composer\.(json|lock)|[^/]*\.md|LICENSE|phpunit\.xml.*)$ - [F,L]
+
+    # Already inside public/: let public/.htaccess handle it
+    RewriteRule ^public/ - [L]
+
+    # Everything else is served from public/
+    RewriteRule ^(.*)$ public/$1 [L,QSA]
+</IfModule>
+
+# Never serve documentation, metadata or data files from any directory of the package.
+<FilesMatch "(\.(md|lock|sqlite|log|dist)|^LICENSE|^composer\.json)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
