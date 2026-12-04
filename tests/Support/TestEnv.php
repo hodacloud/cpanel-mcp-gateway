@@ -23,9 +23,29 @@ final class TestEnv
     public string $rootB;
     public string $outside;
 
+    /**
+     * Scratch directory for test roots. The gateway refuses system directories such as /tmp as roots
+     * (by design), so on Linux/macOS the tests work under the home directory unless MCPGW_TEST_TMP is set.
+     */
+    public static function tempBase(): string
+    {
+        $base = getenv('MCPGW_TEST_TMP') ?: '';
+        if ($base === '') {
+            $base = (string) realpath(sys_get_temp_dir());
+            $home = getenv('HOME') ?: '';
+            if (DIRECTORY_SEPARATOR === '/' && $home !== '' && preg_match('#^/(tmp|var/tmp|private/tmp|private/var|var/folders)(/|$)#', $base)) {
+                $base = rtrim($home, '/') . '/.cache/mcpgw-tests';
+            }
+        }
+        if (!is_dir($base)) {
+            mkdir($base, 0700, true);
+        }
+        return rtrim(str_replace('\\', '/', (string) realpath($base)), '/');
+    }
+
     public function __construct(string $driver = 'auto')
     {
-        $base = rtrim(str_replace('\\', '/', (string) realpath(sys_get_temp_dir())), '/');
+        $base = self::tempBase();
         $this->dir = $base . '/mcpgw-test-' . bin2hex(random_bytes(5));
         $this->storage = $this->dir . '/storage';
         $this->local = $this->dir . '/local.php';

@@ -30,7 +30,7 @@ final class ReleaseE2ETest extends TestCase
         if (!class_exists(\ZipArchive::class) || !function_exists('curl_init')) {
             $this->skip('zip and curl extensions are required');
         }
-        $this->dir = rtrim(str_replace('\\', '/', (string) realpath(sys_get_temp_dir())), '/') . '/mcpgw-e2e-' . bin2hex(random_bytes(4));
+        $this->dir = \Tests\Support\TestEnv::tempBase() . '/mcpgw-e2e-' . bin2hex(random_bytes(4));
         mkdir($this->dir . '/home/user/public_html', 0777, true);
         $this->site = $this->dir . '/home/user/public_html';
         file_put_contents($this->site . '/index.html', '<h1>my site</h1>');
