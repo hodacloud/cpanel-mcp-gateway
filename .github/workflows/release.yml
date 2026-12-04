@@ -1,0 +1,46 @@
+name: release
+
+# Builds the cPanel ZIP with tools/build.php and attaches it (plus its .sha256) to the release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to attach the ZIP to (e.g. v1.0.0)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: json, mbstring, fileinfo, curl, zip, pdo_sqlite
+          coverage: none
+
+      - name: Check version matches tag
+        run: |
+          version=$(php -r 'require "bootstrap.php"; echo MCPGW_VERSION;')
+          test "v$version" = "$TAG" || { echo "MCPGW_VERSION $version does not match tag $TAG"; exit 1; }
+
+      - name: Test suite
+        run: php tests/run.php
+
+      - name: Build ZIP
+        run: php tools/build.php
+
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/*.zip dist/*.zip.sha256 --clobber --repo "$GITHUB_REPOSITORY"
